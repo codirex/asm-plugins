@@ -1,0 +1,65 @@
+name: Publish sample plugin
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-sample
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          repository: codirex/android-studio-mobile
+          ref: main
+          path: src
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Accept Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.5.0"
+
+      - name: Build the sample plugin
+        run: gradle -p src/samples/hello-plugin :plugin:asmext --stacktrace
+
+      - name: Copy the package and update the index
+        run: |
+          built=src/samples/hello-plugin/plugin/build/asmext/hello.asmext
+          test -f "$built"
+          id=$(unzip -p "$built" plugin.json | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
+          version=$(unzip -p "$built" plugin.json | python3 -c 'import json,sys; print(json.load(sys.stdin)["version"])')
+          mkdir -p packages
+          target="packages/${id}-${version}.asmext"
+          cp "$built" "$target"
+          python3 src/tools/plugin_index.py "$target" \
+            --url "https://raw.githubusercontent.com/codirex/asm-plugins/main/${target}" \
+            --index index.json
+          cat index.json
+
+      - name: Commit
+        run: |
+          git config user.name "asm-bot"
+          git config user.email "asm-bot@users.noreply.github.com"
+          git add packages index.json
+          if git diff --cached --quiet; then
+            echo "nothing changed"
+          else
+            git commit -m "publish: sample plugin"
+            git push
+          fi

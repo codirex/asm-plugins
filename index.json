@@ -1,3 +1,15 @@
 {
-  "plugins": []
+  "plugins": [
+    {
+      "id": "com.example.hello",
+      "name": "Hello",
+      "version": "1.0.0",
+      "minApi": 1,
+      "description": "A sample: a command, a panel built from the plugin's own resources, and a settings page.",
+      "author": "ASM samples",
+      "url": "https://raw.githubusercontent.com/codirex/asm-plugins/main/packages/com.example.hello-1.0.0.asmext",
+      "sha256": "f256a376b187c968f69e7dde06b528185297fcc8d22dd50627630ae9f059573b",
+      "size": 1636470
+    }
+  ]
 }
